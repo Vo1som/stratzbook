@@ -1,0 +1,316 @@
+/* =========================================
+   RADAR STAGE
+   ========================================= */
+
+.radar-stage {
+  position: relative;
+
+  width: 100%;
+
+  min-width: 0;
+  min-height: 0;
+
+  display: grid;
+
+  grid-template-rows:
+    minmax(0, 1fr);
+
+  overflow: hidden;
+}
+
+
+/* =========================================
+   ROUND HUD SLOT
+   ========================================= */
+
+.radar-hud-slot {
+  position: absolute;
+
+  top:
+    var(--space-2);
+
+  left: 50%;
+
+  width:
+    max-content;
+
+  max-width:
+    calc(
+      100% -
+      var(--space-4)
+    );
+
+  min-height: 0;
+
+  display: grid;
+
+  place-items: center;
+
+  background:
+    transparent;
+
+  pointer-events:
+    none;
+
+  transform:
+    translateX(-50%);
+
+  z-index: 30;
+}
+
+
+.radar-hud-slot
+.round-state-hud {
+  position: relative;
+
+  inset: auto;
+
+  transform: none;
+
+  margin: 0;
+}
+
+
+/* =========================================
+   RADAR VIEWPORT
+   ========================================= */
+
+.radar-viewport {
+  position: relative;
+
+  width: 100%;
+  height: 100%;
+
+  min-width: 0;
+  min-height: 0;
+
+  justify-self: stretch;
+  align-self: stretch;
+
+  overflow: hidden;
+
+  background:
+    transparent;
+
+  border: 0;
+
+  user-select: none;
+
+  touch-action: none;
+
+  cursor:
+    grab;
+
+  /*
+    До zoom 1.5 верхняя safe-zone визуально
+    скрывает map/world под таймером.
+
+    При этом сам world можно свободно двигать
+    вверх, чтобы просмотреть нижний край карты.
+  */
+  clip-path:
+    inset(
+      var(--radar-safe-top, 0px)
+      0
+      0
+      0
+    );
+}
+
+
+.radar-stage.hud-overlap-enabled
+.radar-viewport {
+  clip-path:
+    inset(0);
+}
+
+
+.radar-viewport.is-dragging {
+  cursor:
+    grabbing;
+}
+
+
+/* =========================================
+   RADAR WORLD
+   ========================================= */
+
+.radar-world {
+  position: absolute;
+
+  top: 50%;
+  left: 50%;
+
+  /*
+    Размер приходит из Radar.jsx и учитывает
+    И ширину, И доступную высоту viewport.
+
+    var(--radar-max-size) остаётся верхним
+    ограничением для больших экранов.
+  */
+  width:
+    min(
+      var(
+        --radar-world-size,
+        100%
+      ),
+      var(--radar-max-size)
+    );
+
+  height:
+    min(
+      var(
+        --radar-world-size,
+        100%
+      ),
+      var(--radar-max-size)
+    );
+
+  z-index: 1;
+
+  transform-origin:
+    center center;
+
+  will-change:
+    transform;
+}
+
+
+/* =========================================
+   MAP
+   ========================================= */
+
+.radar-image {
+  position: absolute;
+
+  inset: 0;
+
+  z-index: 1;
+
+  width: 100%;
+  height: 100%;
+
+  object-fit:
+    contain;
+
+  object-position:
+    center;
+
+  user-select: none;
+
+  pointer-events: none;
+}
+
+
+/* =========================================
+   UNSUPPORTED MAP
+   ========================================= */
+
+.radar-unsupported {
+  display: grid;
+
+  place-items: center;
+
+  width: 100%;
+  height: 100%;
+
+  color:
+    var(--muted-foreground);
+
+  font-size:
+    var(--text-sm);
+}
+
+
+/* =========================================
+   TABLET / MOBILE
+   ========================================= */
+
+@media (max-width: 51.25rem) {
+  .radar-stage {
+    overflow: hidden;
+  }
+
+  .radar-viewport {
+    width: 100%;
+
+    min-height:
+      min(
+        70dvh,
+        38rem
+      );
+  }
+}
+
+
+/* =========================================
+   PHONE
+   ========================================= */
+
+@media (max-width: 30rem) {
+  .radar-hud-slot {
+    top:
+      var(--space-1);
+
+    max-width:
+      calc(
+        100% -
+        var(--space-2)
+      );
+  }
+
+  .radar-viewport {
+    min-height:
+      min(
+        65dvh,
+        30rem
+      );
+  }
+}
+
+
+/* =========================================
+   FOCUS OVERLAY LOCK
+   ========================================= */
+
+.radar-stage.is-focus-locked
+.radar-viewport {
+  cursor: default;
+}
+
+
+.radar-focus-backdrop {
+  position: absolute;
+
+  inset: 0;
+
+  z-index: 120;
+
+  background:
+    rgb(4 7 10 / 18%);
+
+  cursor: default;
+
+  animation:
+    radar-focus-backdrop-in
+    150ms
+    var(--ease-standard);
+}
+
+
+@keyframes radar-focus-backdrop-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+
+@media (prefers-reduced-motion: reduce) {
+  .radar-focus-backdrop {
+    animation: none;
+  }
+}

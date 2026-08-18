@@ -1,0 +1,375 @@
+/* =========================================
+   PLAYER CONTROLS
+   ========================================= */
+
+.player-controls {
+  margin-top:
+    var(--space-2);
+
+  padding:
+    var(--space-3);
+
+  background:
+    var(--surface-1);
+
+  border:
+    0.0625rem solid
+    var(--border);
+
+  border-radius:
+    var(--radius-md);
+}
+
+
+/* =========================================
+   CONTROLS ROW
+   ========================================= */
+
+.controls-row {
+  display: flex;
+
+  align-items: center;
+
+  gap:
+    var(--space-2);
+
+  min-width: 0;
+}
+
+
+/* =========================================
+   BUTTONS
+   ========================================= */
+
+.controls-row button {
+  height:
+    2rem;
+
+  padding-inline:
+    var(--space-3);
+
+  flex: 0 0 auto;
+
+  color:
+    var(--foreground);
+
+  background:
+    var(--surface-2);
+
+  border:
+    0.0625rem solid
+    var(--border-strong);
+
+  border-radius:
+    var(--radius-md);
+
+  font-size:
+    var(--text-xs);
+
+  font-weight:
+    var(--font-semibold);
+
+  transition:
+    background
+    var(--duration-normal)
+    var(--ease-standard),
+    border-color
+    var(--duration-normal)
+    var(--ease-standard);
+}
+
+.controls-row button:hover {
+  background:
+    var(--surface-3);
+}
+
+.controls-row button:focus-visible {
+  outline:
+    0.125rem solid
+    var(--team-ct);
+
+  outline-offset:
+    0.125rem;
+}
+
+
+/* =========================================
+   PLAY BUTTON
+   ========================================= */
+
+.play-button {
+  min-width:
+    3rem;
+
+  font-size:
+    var(--text-base);
+}
+
+
+/* =========================================
+   TIME DISPLAY
+   ========================================= */
+
+.time-display {
+  margin-left:
+    var(--space-1);
+
+  flex:
+    0 0 auto;
+
+  color:
+    var(--foreground);
+
+  font-family:
+    var(--font-mono);
+
+  font-size:
+    var(--text-sm);
+
+  font-weight:
+    var(--font-semibold);
+
+  line-height:
+    var(--leading-none);
+
+  white-space:
+    nowrap;
+
+  font-variant-numeric:
+    tabular-nums;
+}
+
+
+/* =========================================
+   SPEED SELECT
+   ========================================= */
+
+.controls-row select {
+  min-width:
+    4.5rem;
+
+  margin-left:
+    auto;
+
+  padding:
+    0.4375rem
+    var(--space-2);
+
+  flex:
+    0 0 auto;
+
+  color:
+    var(--foreground);
+
+  background:
+    var(--surface-2);
+
+  border:
+    0.0625rem solid
+    var(--border-strong);
+
+  border-radius:
+    var(--radius-md);
+
+  font-size:
+    var(--text-xs);
+
+  font-weight:
+    var(--font-medium);
+}
+
+.controls-row select:focus-visible {
+  outline:
+    0.125rem solid
+    var(--team-ct);
+
+  outline-offset:
+    0.125rem;
+}
+
+
+/* =========================================
+   TIMELINE
+   ========================================= */
+
+.timeline {
+  width: 100%;
+
+  margin-top:
+    var(--space-3);
+
+  cursor:
+    pointer;
+}
+
+
+/* =========================================
+   TIMELINE META
+   ========================================= */
+
+.timeline-info {
+  margin-top:
+    var(--space-1);
+
+  display: flex;
+
+  align-items: center;
+  justify-content:
+    space-between;
+
+  gap:
+    var(--space-3);
+
+  color:
+    var(--muted-foreground);
+
+  font-family:
+    var(--font-mono);
+
+  font-size:
+    var(--text-xs);
+
+  line-height:
+    var(--leading-tight);
+
+  font-variant-numeric:
+    tabular-nums;
+}
+
+
+/* =========================================
+   SMALL MOBILE <= 425px
+   ========================================= */
+
+@media (max-width: 26.5625rem) {
+  .player-controls {
+    padding:
+      var(--space-2);
+  }
+
+  .controls-row {
+    gap:
+      var(--space-1);
+  }
+
+  .controls-row button {
+    min-width:
+      2.5rem;
+
+    height:
+      1.875rem;
+
+    padding-inline:
+      var(--space-2);
+  }
+
+  .play-button {
+    min-width:
+      2.75rem;
+  }
+
+  .time-display {
+    margin-left: 0;
+
+    font-size:
+      var(--text-xs);
+
+    white-space:
+      nowrap;
+  }
+
+  .controls-row select {
+    width:
+      3.25rem;
+
+    min-width:
+      3.25rem;
+
+    margin-left:
+      auto;
+
+    padding:
+      0.375rem
+      0.25rem;
+
+    font-size:
+      var(--text-xs);
+  }
+
+  .timeline {
+    margin-top:
+      var(--space-2);
+  }
+
+  .timeline-info {
+    font-size:
+      0.6875rem;
+  }
+}
+
+
+/* =========================================
+   VERY SMALL MOBILE
+   ========================================= */
+
+@media (max-width: 22.5rem) {
+  .controls-row {
+    display: grid;
+
+    grid-template-columns:
+      auto
+      auto
+      auto
+      minmax(0, 1fr)
+      auto;
+
+    gap:
+      var(--space-1);
+  }
+
+  .time-display {
+    min-width: 0;
+
+    text-align: center;
+  }
+}
+
+/* =========================================
+   FOCUS OVERLAY — DISABLED CONTROLS
+   ========================================= */
+
+.player-controls.is-disabled {
+  opacity: 0.58;
+
+  transition:
+    opacity
+    var(--duration-normal)
+    var(--ease-standard);
+}
+
+
+.player-controls.is-disabled
+button,
+.player-controls.is-disabled
+select,
+.player-controls.is-disabled
+.timeline {
+  cursor: default;
+}
+
+
+.player-controls
+button:disabled,
+.player-controls
+select:disabled,
+.player-controls
+.timeline:disabled {
+  opacity: 0.7;
+}
+
+
+.player-controls
+button:disabled:hover {
+  background:
+    var(--surface-2);
+}

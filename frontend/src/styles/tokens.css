@@ -1,0 +1,196 @@
+:root {
+  /* =========================================
+     FONTS
+     ========================================= */
+
+  --font-sans:
+    "Inter Variable",
+    Inter,
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+
+  --font-mono:
+    ui-monospace,
+    "SFMono-Regular",
+    Menlo,
+    Monaco,
+    Consolas,
+    "Liberation Mono",
+    "Courier New",
+    monospace;
+
+
+  /* =========================================
+     TYPOGRAPHY
+     1rem = 16px при стандартных настройках
+     ========================================= */
+
+  --text-xs: 0.75rem;       /* 12px */
+  --text-sm: 0.875rem;      /* 14px */
+  --text-base: 1rem;        /* 16px */
+  --text-lg: 1.125rem;      /* 18px */
+  --text-xl: 1.25rem;       /* 20px */
+  --text-2xl: 1.5rem;       /* 24px */
+  --text-3xl: 1.875rem;     /* 30px */
+  --text-4xl: 2rem;         /* 32px */
+
+
+  /* Line height */
+
+  --leading-none: 1;
+  --leading-tight: 1.25;
+  --leading-snug: 1.375;
+  --leading-normal: 1.5;
+
+
+  /* Font weight */
+
+  --font-normal: 400;
+  --font-medium: 500;
+  --font-semibold: 600;
+  --font-bold: 700;
+
+
+  /* Letter spacing */
+
+  --tracking-tight: -0.025em;
+  --tracking-normal: 0;
+  --tracking-wide: 0.025em;
+  --tracking-wider: 0.05em;
+
+
+  /* =========================================
+     SPACING
+     ========================================= */
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+
+
+  /* =========================================
+     RADII
+     ========================================= */
+
+  --radius-xs: 0.125rem;
+  --radius-sm: 0.25rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+
+
+  /* =========================================
+     COLORS — TEAMS
+     ========================================= */
+
+  --team-ct: #4ea3ff;
+  --team-t: #f0a63c;
+
+  --team-ct-soft:
+    rgb(78 163 255 / 16%);
+
+  --team-t-soft:
+    rgb(240 166 60 / 16%);
+
+
+  /* =========================================
+     COLORS — GAME STATES
+     ========================================= */
+
+  --bomb: #ef554a;
+
+  --bomb-soft:
+    rgb(239 85 74 / 16%);
+
+  --hp-high: #46bd69;
+  --hp-medium: #e1a23c;
+  --hp-low: #dd5050;
+  --hp-dead: #59616c;
+
+  --armor: #4ea3ff;
+
+
+  /* =========================================
+     COLORS — UI
+     ========================================= */
+
+  --background: #090e14;
+
+  --surface-1: #0f151c;
+  --surface-2: #171e27;
+  --surface-3: #202832;
+
+  --foreground: #eef2f6;
+
+  --muted-foreground: #8d99a8;
+  --subtle-foreground: #697687;
+
+  --border: #28313c;
+  --border-strong: #35404e;
+
+
+  /* =========================================
+     SHADOWS
+     ========================================= */
+
+  --shadow-sm:
+    0 0.0625rem 0.125rem
+    rgb(0 0 0 / 15%);
+
+  --shadow-md:
+    0 0.25rem 1rem
+    rgb(0 0 0 / 25%);
+
+
+  /* =========================================
+     MOTION
+     ========================================= */
+
+  --duration-fast: 100ms;
+  --duration-normal: 150ms;
+
+  --ease-standard:
+    cubic-bezier(0.4, 0, 0.2, 1);
+
+
+  /* =========================================
+     APPLICATION LAYOUT
+     ========================================= */
+
+  --header-height: 3.625rem;
+
+  --sidebar-width:
+    clamp(
+      18rem,
+      19vw,
+      21rem
+    );
+
+  --layout-gap: 0.75rem;
+  --page-padding: 0.75rem;
+
+
+  /* =========================================
+    REPLAY
+    ========================================= */
+
+  --marker-size:
+  clamp(
+      0.8125rem,
+      0.9vw,
+      1.0625rem
+  );
+
+  --radar-max-size: 46rem;
+  --radar-hud-height: 7rem;
+
+}

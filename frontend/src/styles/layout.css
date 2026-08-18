@@ -1,0 +1,303 @@
+/* =========================================
+   APPLICATION
+   ========================================= */
+
+.app {
+  width: 100%;
+  min-height: 100dvh;
+
+  background:
+    var(--background);
+}
+
+
+/* =========================================
+   HEADER
+   ========================================= */
+
+.header {
+  height:
+    var(--header-height);
+
+  padding:
+    var(--space-2)
+    var(--space-4);
+
+  display: flex;
+
+  align-items: center;
+  justify-content: space-between;
+
+  gap:
+    var(--space-4);
+
+  background:
+    var(--surface-1);
+
+  border-bottom:
+    0.0625rem solid
+    var(--border);
+}
+
+.header > div:first-child {
+  min-width: 0;
+}
+
+.header h1 {
+  margin: 0;
+
+  color:
+    var(--foreground);
+
+  font-size:
+    var(--text-xl);
+
+  font-weight:
+    var(--font-bold);
+
+  line-height:
+    var(--leading-none);
+
+  letter-spacing:
+    var(--tracking-tight);
+}
+
+.header p {
+  margin:
+    var(--space-1)
+    0
+    0;
+
+  color:
+    var(--muted-foreground);
+
+  font-size:
+    var(--text-xs);
+
+  line-height:
+    var(--leading-tight);
+}
+
+
+/* =========================================
+   MATCH INFO
+   ========================================= */
+
+.round-info {
+  display: flex;
+
+  align-items: center;
+
+  gap:
+    var(--space-2);
+
+  flex-shrink: 0;
+}
+
+.round-info span {
+  padding:
+    0.3125rem
+    var(--space-2);
+
+  border:
+    0.0625rem solid
+    var(--border-strong);
+
+  border-radius:
+    var(--radius-md);
+
+  background:
+    var(--surface-2);
+
+  color:
+    var(--foreground);
+
+  font-size:
+    var(--text-xs);
+
+  font-weight:
+    var(--font-medium);
+
+  line-height:
+    var(--leading-tight);
+
+  white-space: nowrap;
+}
+
+
+/* =========================================
+   MAIN LAYOUT
+   ========================================= */
+
+.replay-layout {
+  width: 100%;
+
+  height:
+    calc(
+      100dvh -
+      var(--header-height)
+    );
+
+  padding:
+    var(--page-padding);
+
+  display: grid;
+
+  grid-template-columns:
+    minmax(0, 1fr)
+    var(--sidebar-width);
+
+  gap:
+    var(--layout-gap);
+
+  align-items: stretch;
+
+  overflow: hidden;
+}
+
+
+/* =========================================
+   REPLAY COLUMN
+   ========================================= */
+
+.replay-main {
+  min-width: 0;
+  min-height: 0;
+
+  display: grid;
+
+  grid-template-rows:
+    minmax(0, 1fr)
+    auto;
+
+  gap:
+    var(--space-2);
+}
+
+
+/* =========================================
+   RESPONSIVE — LAPTOP
+   ========================================= */
+
+@media (max-width: 85.375rem) {
+  :root {
+    --sidebar-width: 17rem;
+    --page-padding: 0.625rem;
+    --layout-gap: 0.625rem;
+  }
+}
+
+
+/* =========================================
+   RESPONSIVE — SMALL LAPTOP
+   ========================================= */
+
+@media (max-width: 68.75rem) {
+  :root {
+    --sidebar-width: 16rem;
+  }
+
+  .header p {
+    display: none;
+  }
+
+  .round-info {
+    gap:
+      var(--space-1);
+  }
+}
+
+
+/* =========================================
+   RESPONSIVE — TABLET / MOBILE
+   ========================================= */
+
+@media (max-width: 51.25rem) {
+  body {
+    overflow: auto;
+  }
+
+  .replay-layout {
+    height: auto;
+
+    min-height:
+      calc(
+        100dvh -
+        var(--header-height)
+      );
+
+    grid-template-columns:
+      minmax(0, 1fr);
+
+    justify-items: center;
+
+    overflow: visible;
+  }
+
+  .replay-main {
+    width:
+      min(
+        100%,
+        42rem
+      );
+
+    min-height: auto;
+
+    margin-inline: auto;
+  }
+
+  .sidebar {
+    width:
+      min(
+        100%,
+        42rem
+      );
+
+    margin-inline: auto;
+  }
+
+  .round-info span:last-child {
+    display: none;
+  }
+}
+
+
+/* =========================================
+   RESPONSIVE — PHONE
+   ========================================= */
+
+@media (max-width: 30rem) {
+  .header {
+    padding-inline:
+      var(--space-3);
+  }
+
+  /*
+    На очень узком экране название карты
+    менее важно, чем номер раунда.
+  */
+  .round-info span:first-child {
+    display: none;
+  }
+
+  .replay-main,
+  .sidebar {
+    width: 100%;
+  }
+}
+
+/* =========================================
+   GLOBAL FOCUS STATE
+   ========================================= */
+
+.app.is-focus-locked
+.header,
+.app.is-focus-locked
+.sidebar {
+  opacity: 0.72;
+
+  transition:
+    opacity
+    var(--duration-normal)
+    var(--ease-standard);
+}

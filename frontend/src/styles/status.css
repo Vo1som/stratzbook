@@ -1,0 +1,25 @@
+.status {
+  min-height:
+    100dvh;
+
+  display: grid;
+
+  place-items: center;
+
+  padding:
+    var(--space-4);
+
+  color:
+    var(--muted-foreground);
+
+  font-size:
+    var(--text-base);
+
+  text-align: center;
+}
+
+
+.status.error {
+  color:
+    var(--hp-low);
+}

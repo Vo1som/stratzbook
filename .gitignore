@@ -1,0 +1,56 @@
+# =========================
+# Python
+# =========================
+__pycache__/
+*.py[cod]
+*.pyo
+
+backend/.venv/
+.venv/
+
+.pytest_cache/
+.mypy_cache/
+
+# =========================
+# Node / Vite
+# =========================
+frontend/node_modules/
+frontend/dist/
+
+node_modules/
+dist/
+
+# =========================
+# Environment
+# =========================
+.env
+.env.*
+!.env.example
+
+# =========================
+# IDE
+# =========================
+.vscode/
+.idea/
+
+# =========================
+# OS
+# =========================
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# =========================
+# Logs
+# =========================
+*.log
+
+# =========================
+# Generated replay data
+# =========================
+data/parsed/
+
+# =========================
+# CS2 demo files
+# =========================
+data/demos/*.dem

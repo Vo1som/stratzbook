@@ -1,0 +1,512 @@
+/* =========================================
+   ROUND STATE HUD
+   ========================================= */
+
+.round-state-hud {
+  position: relative;
+
+  z-index: 30;
+
+  width: max-content;
+
+  min-width: 12rem;
+  max-width: 18rem;
+
+  padding:
+    var(--space-2)
+    var(--space-3);
+
+  border:
+    0.0625rem solid
+    var(--border-strong);
+
+  border-radius:
+    var(--radius-md);
+
+  background:
+    rgb(8 11 16 / 96%);
+
+  box-shadow:
+    var(--shadow-md);
+
+  color:
+    var(--foreground);
+
+  pointer-events: none;
+
+  animation:
+    round-hud-in
+    180ms
+    ease-out;
+}
+
+
+/* =========================================
+   FREEZE TIME
+   ========================================= */
+
+.round-state-hud.freeze {
+  min-width: 6.5rem;
+
+  padding:
+    var(--space-1)
+    var(--space-3);
+
+  text-align: center;
+
+  background:
+    rgb(8 11 16 / 90%);
+}
+
+
+.hud-phase-label {
+  margin-bottom:
+    0.125rem;
+
+  color:
+    var(--muted-foreground);
+
+  font-size:
+    var(--text-xs);
+
+  font-weight:
+    var(--font-semibold);
+
+  line-height:
+    var(--leading-tight);
+
+  letter-spacing:
+    var(--tracking-wide);
+
+  text-transform:
+    uppercase;
+}
+
+
+/* =========================================
+   NORMAL ROUND CLOCK
+   ========================================= */
+
+.round-state-hud.live {
+  min-width: 5rem;
+
+  padding:
+    var(--space-2)
+    var(--space-3);
+
+  background:
+    rgb(8 11 16 / 88%);
+
+  box-shadow:
+    var(--shadow-sm);
+
+  backdrop-filter:
+    none;
+
+  -webkit-backdrop-filter:
+    none;
+}
+
+
+.hud-clock {
+  text-align: center;
+
+  font-family:
+    var(--font-mono);
+
+  font-size:
+    var(--text-xl);
+
+  font-weight:
+    var(--font-bold);
+
+  line-height:
+    var(--leading-none);
+
+  letter-spacing:
+    var(--tracking-wide);
+
+  font-variant-numeric:
+    tabular-nums;
+}
+
+
+/* =========================================
+   PLANTING
+   ========================================= */
+
+.round-state-hud.planting {
+  border-color:
+    var(--team-t);
+}
+
+
+.round-state-hud.planting
+.hud-clock {
+  margin-bottom:
+    var(--space-2);
+}
+
+
+/* =========================================
+   BOMB PLANTED
+   ========================================= */
+
+.round-state-hud.bomb {
+  border-color:
+    var(--bomb);
+
+  background:
+    rgb(35 10 10 / 95%);
+}
+
+
+.bomb-header {
+  display: flex;
+
+  align-items: center;
+  justify-content: center;
+
+  gap:
+    var(--space-2);
+
+  color:
+    #ff7167;
+
+  font-size:
+    var(--text-xs);
+
+  font-weight:
+    var(--font-bold);
+
+  line-height:
+    var(--leading-tight);
+
+  letter-spacing:
+    var(--tracking-wider);
+
+  text-transform:
+    uppercase;
+}
+
+
+.bomb-indicator {
+  width:
+    0.4375rem;
+
+  height:
+    0.4375rem;
+
+  flex:
+    0 0 auto;
+
+  border-radius:
+    50%;
+
+  background:
+    var(--bomb);
+
+  box-shadow:
+    0 0 0.5rem
+    rgb(239 85 74 / 75%);
+
+  animation:
+    bomb-pulse
+    900ms
+    ease-in-out
+    infinite;
+}
+
+
+.bomb-clock {
+  margin-top:
+    var(--space-1);
+
+  color:
+    #ff766c;
+
+  font-size:
+    var(--text-2xl);
+}
+
+
+/* =========================================
+   ACTION PROGRESS
+   Plant / Defuse
+   ========================================= */
+
+.action-progress {
+  margin-top:
+    var(--space-2);
+}
+
+
+.action-progress-header {
+  display: flex;
+
+  align-items: center;
+  justify-content: space-between;
+
+  gap:
+    var(--space-3);
+
+  margin-bottom:
+    var(--space-1);
+
+  color:
+    var(--muted-foreground);
+
+  font-size:
+    var(--text-xs);
+
+  font-weight:
+    var(--font-bold);
+
+  line-height:
+    var(--leading-tight);
+
+  letter-spacing:
+    var(--tracking-wide);
+}
+
+
+.action-progress-header strong {
+  min-width: 0;
+
+  overflow: hidden;
+
+  color:
+    var(--foreground);
+
+  text-overflow:
+    ellipsis;
+
+  white-space:
+    nowrap;
+}
+
+
+.action-progress-track {
+  width: 100%;
+
+  height:
+    0.375rem;
+
+  overflow: hidden;
+
+  border-radius:
+    var(--radius-sm);
+
+  background:
+    var(--surface-3);
+}
+
+
+.action-progress-fill {
+  height: 100%;
+
+  border-radius:
+    inherit;
+
+  transition:
+    width
+    31ms
+    linear;
+}
+
+
+.action-progress-fill.plant {
+  background:
+    var(--team-t);
+
+  box-shadow:
+    0 0 0.5rem
+    var(--team-t-soft);
+}
+
+
+.action-progress-fill.defuse {
+  background:
+    var(--team-ct);
+
+  box-shadow:
+    0 0 0.5rem
+    var(--team-ct-soft);
+}
+
+
+.action-progress-meta {
+  margin-top:
+    var(--space-1);
+
+  text-align: right;
+
+  color:
+    var(--subtle-foreground);
+
+  font-family:
+    var(--font-mono);
+
+  font-size:
+    var(--text-xs);
+
+  line-height:
+    var(--leading-tight);
+}
+
+
+/* =========================================
+   POST-ROUND
+   ========================================= */
+
+.round-state-hud.post-round {
+  min-width:
+    9rem;
+
+  text-align:
+    center;
+
+  border-color:
+    var(--border-strong);
+
+  background:
+    rgb(8 11 16 / 92%);
+}
+
+
+.hud-status {
+  color:
+    var(--foreground);
+
+  font-size:
+    var(--text-lg);
+
+  font-weight:
+    var(--font-bold);
+
+  line-height:
+    var(--leading-none);
+
+  letter-spacing:
+    var(--tracking-wide);
+}
+
+
+.hud-status.ct {
+  color:
+    var(--team-ct);
+}
+
+
+.hud-status.t {
+  color:
+    var(--team-t);
+}
+
+
+.hud-result {
+  margin-top:
+    var(--space-1);
+
+  color:
+    var(--muted-foreground);
+
+  font-size:
+    var(--text-xs);
+
+  font-weight:
+    var(--font-semibold);
+
+  line-height:
+    var(--leading-tight);
+
+  letter-spacing:
+    var(--tracking-wide);
+}
+
+
+/* =========================================
+   ANIMATIONS
+   ========================================= */
+
+@keyframes bomb-pulse {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}
+
+
+@keyframes round-hud-in {
+  from {
+    opacity: 0;
+
+    transform:
+      translateY(-0.2rem)
+      scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+
+    transform:
+      translateY(0)
+      scale(1);
+  }
+}
+
+
+/* =========================================
+   REDUCED MOTION
+   ========================================= */
+
+@media (prefers-reduced-motion: reduce) {
+  .round-state-hud {
+    animation: none;
+  }
+
+  .bomb-indicator {
+    animation: none;
+  }
+
+  .action-progress-fill {
+    transition: none;
+  }
+}
+
+
+/* =========================================
+   PHONE
+   ========================================= */
+
+@media (max-width: 30rem) {
+  .round-state-hud {
+    min-width:
+      min(
+        12rem,
+        calc(100vw - 2rem)
+      );
+
+    max-width:
+      calc(100vw - 2rem);
+  }
+
+  .round-state-hud.freeze,
+  .round-state-hud.live {
+    min-width: 5rem;
+  }
+
+  .hud-clock {
+    font-size:
+      var(--text-xl);
+  }
+
+  .bomb-clock {
+    font-size:
+      var(--text-2xl);
+  }
+}
