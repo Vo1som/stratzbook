@@ -24,7 +24,36 @@ const RADAR_BASE_SIZE = 1024;
 const MIN_ZOOM = 0.35;
 const MAX_ZOOM = 5.5;
 
-const ZOOM_SENSITIVITY = 0.0015;
+const ZOOM_SENSITIVITY = 0.0012;
+
+/*
+  Exponential camera response.
+  Larger value = faster / tighter movement.
+*/
+/*
+  Zoom is eased.
+
+  Active drag is intentionally direct:
+  the map follows the pointer 1:1.
+*/
+const CAMERA_ZOOM_RESPONSE = 11;
+
+const CAMERA_ZOOM_EPSILON = 0.0001;
+const CAMERA_PAN_EPSILON = 0.05;
+
+
+/*
+  These values affect PAN LIMITS only.
+  They do not resize the map canvas.
+
+  A part of the map must remain visible in the
+  unobstructed area, so it cannot disappear fully
+  behind the right sidebar / future left toolbar.
+*/
+const CAMERA_EDGE_GAP = 12;
+
+const CAMERA_MIN_VISIBLE_PIXELS = 112;
+const CAMERA_MIN_VISIBLE_FRACTION = 0.28;
 
 
 function worldToRadar(
@@ -75,9 +104,175 @@ function clamp(
   краёв, поэтому низ/верх карты всегда можно
   полностью просмотреть.
 
-  HUD здесь намеренно НЕ ограничивает pan.
-  Safe-zone реализуется визуальным clipping
-  в radar.css до zoom 1.5x.
+  UI overlays do not participate in
+  camera bounds. The map can move underneath
+  timer / sidebar / controls.
+*/
+function getOverlayInset({
+  viewportRect,
+  overlay,
+  side,
+}) {
+  if (!overlay) {
+    return 0;
+  }
+
+  const rect =
+    overlay.getBoundingClientRect();
+
+  const intersectsVertically =
+    rect.bottom >
+      viewportRect.top &&
+    rect.top <
+      viewportRect.bottom;
+
+  const intersectsHorizontally =
+    rect.right >
+      viewportRect.left &&
+    rect.left <
+      viewportRect.right;
+
+  if (
+    !intersectsVertically ||
+    !intersectsHorizontally
+  ) {
+    return 0;
+  }
+
+
+  if (side === "left") {
+    return Math.max(
+      0,
+      rect.right -
+        viewportRect.left +
+        CAMERA_EDGE_GAP,
+    );
+  }
+
+
+  if (side === "right") {
+    return Math.max(
+      0,
+      viewportRect.right -
+        rect.left +
+        CAMERA_EDGE_GAP,
+    );
+  }
+
+
+  return 0;
+}
+
+
+function getCameraSafeInsets(
+  viewport,
+) {
+  const viewportRect =
+    viewport.getBoundingClientRect();
+
+  const workspace =
+    viewport.closest(
+      ".replay-workspace",
+    );
+
+
+  let left =
+    CAMERA_EDGE_GAP;
+
+  let right =
+    CAMERA_EDGE_GAP;
+
+
+  if (workspace) {
+    const rightSidebar =
+      workspace.querySelector(
+        ":scope > .sidebar",
+      );
+
+
+    /*
+      Future left-side navigation can use:
+        .left-sidebar
+        .tool-rail
+        data-camera-overlay="left"
+    */
+    const leftSidebar =
+      workspace.querySelector(
+        [
+          ":scope > .left-sidebar",
+          ":scope > .tool-rail",
+          ':scope > [data-camera-overlay="left"]',
+        ].join(", "),
+      );
+
+
+    left =
+      Math.max(
+        left,
+        getOverlayInset({
+          viewportRect,
+          overlay:
+            leftSidebar,
+          side: "left",
+        }),
+      );
+
+
+    right =
+      Math.max(
+        right,
+        getOverlayInset({
+          viewportRect,
+          overlay:
+            rightSidebar,
+          side: "right",
+        }),
+      );
+  }
+
+
+  /*
+    Safety cap: overlays must never consume the
+    whole camera navigation area.
+  */
+  const maxHorizontalInset =
+    Math.max(
+      0,
+      viewport.clientWidth *
+        0.45,
+    );
+
+
+  return {
+    left:
+      Math.min(
+        left,
+        maxHorizontalInset,
+      ),
+
+    right:
+      Math.min(
+        right,
+        maxHorizontalInset,
+      ),
+
+    top:
+      CAMERA_EDGE_GAP,
+
+    bottom:
+      CAMERA_EDGE_GAP,
+  };
+}
+
+
+/*
+  Camera pan bounds.
+
+  Overlay UI does NOT affect map size.
+  It only limits how far the map may be moved.
+
+  A configurable part of the map must remain
+  visible inside the safe navigation area.
 */
 function clampPan({
   x,
@@ -96,6 +291,7 @@ function clampPan({
     };
   }
 
+
   const viewportWidth =
     viewport.clientWidth;
 
@@ -103,35 +299,128 @@ function clampPan({
     viewport.clientHeight;
 
   const worldWidth =
-    world.offsetWidth * zoom;
+    world.offsetWidth *
+    zoom;
 
   const worldHeight =
-    world.offsetHeight * zoom;
+    world.offsetHeight *
+    zoom;
 
-  const maxX =
-    Math.abs(
-      viewportWidth -
-      worldWidth
-    ) / 2;
 
-  const maxY =
-    Math.abs(
-      viewportHeight -
-      worldHeight
-    ) / 2;
+  const safeInsets =
+    getCameraSafeInsets(
+      viewport,
+    );
+
+
+  /*
+    pan.x / pan.y are measured from viewport center.
+  */
+  const safeLeft =
+    safeInsets.left -
+    viewportWidth / 2;
+
+  const safeRight =
+    viewportWidth / 2 -
+    safeInsets.right;
+
+  const safeTop =
+    safeInsets.top -
+    viewportHeight / 2;
+
+  const safeBottom =
+    viewportHeight / 2 -
+    safeInsets.bottom;
+
+
+  const minVisibleX =
+    Math.min(
+      worldWidth,
+      Math.max(
+        CAMERA_MIN_VISIBLE_PIXELS,
+        worldWidth *
+          CAMERA_MIN_VISIBLE_FRACTION,
+      ),
+    );
+
+  const minVisibleY =
+    Math.min(
+      worldHeight,
+      Math.max(
+        CAMERA_MIN_VISIBLE_PIXELS,
+        worldHeight *
+          CAMERA_MIN_VISIBLE_FRACTION,
+      ),
+    );
+
+
+  let minX =
+    safeLeft +
+    minVisibleX -
+    worldWidth / 2;
+
+  let maxX =
+    safeRight -
+    minVisibleX +
+    worldWidth / 2;
+
+  let minY =
+    safeTop +
+    minVisibleY -
+    worldHeight / 2;
+
+  let maxY =
+    safeBottom -
+    minVisibleY +
+    worldHeight / 2;
+
+
+  /*
+    If the map is too small to satisfy both limits,
+    lock that axis to the safe area's center.
+  */
+  if (minX > maxX) {
+    const safeCenterX =
+      (
+        safeLeft +
+        safeRight
+      ) / 2;
+
+    minX =
+      safeCenterX;
+
+    maxX =
+      safeCenterX;
+  }
+
+
+  if (minY > maxY) {
+    const safeCenterY =
+      (
+        safeTop +
+        safeBottom
+      ) / 2;
+
+    minY =
+      safeCenterY;
+
+    maxY =
+      safeCenterY;
+  }
+
 
   return {
     x:
       clamp(
         x,
-        -maxX,
+        minX,
         maxX,
       ),
 
     y:
       clamp(
         y,
-        -maxY,
+        minY,
         maxY,
       ),
   };
@@ -158,14 +447,34 @@ function Radar({
     });
 
 
-  const [zoom, setZoom] =
-    useState(1);
+  /*
+    render camera:
+    what is currently visible on screen.
 
-  const [pan, setPan] =
-    useState({
-      x: 0,
-      y: 0,
-    });
+    target camera:
+    where wheel / drag wants the camera to go.
+
+    requestAnimationFrame smoothly interpolates
+    render camera toward target camera.
+  */
+  const initialCamera = {
+    zoom: 1,
+    x: 0,
+    y: 0,
+  };
+
+  const [
+    camera,
+    setCamera,
+  ] = useState(
+    initialCamera,
+  );
+
+  const cameraRef =
+    useRef(initialCamera);
+
+  const targetCameraRef =
+    useRef(initialCamera);
 
   const [isDragging, setIsDragging] =
     useState(false);
@@ -259,6 +568,22 @@ function Radar({
 
 
   /*
+    A focus popover makes the background truly
+    static. Any unfinished zoom/pan animation is
+    cancelled at the exact currently rendered
+    camera position.
+  */
+  useEffect(() => {
+    if (!isFocusLocked) {
+      return;
+    }
+
+    targetCameraRef.current =
+      cameraRef.current;
+  }, [isFocusLocked]);
+
+
+  /*
     Если Radar размонтируется с открытым окном,
     снимаем глобальный focus-lock.
   */
@@ -332,8 +657,9 @@ function Radar({
 
 
   /*
-    После resize / смены размера world / zoom
-    возвращаем pan в допустимый диапазон.
+    After resize / world-size changes, clamp both
+    the rendered and target cameras to the new
+    viewport without involving overlay UI.
   */
   useEffect(() => {
     const radar =
@@ -351,13 +677,44 @@ function Radar({
 
     const animationFrameId =
       requestAnimationFrame(() => {
-        setPan((currentPan) =>
-          clampPan({
-            ...currentPan,
-            zoom,
-            viewport: radar,
-            world,
-          }),
+        function clampCamera(
+          value,
+        ) {
+          const clampedPan =
+            clampPan({
+              x: value.x,
+              y: value.y,
+              zoom: value.zoom,
+              viewport: radar,
+              world,
+            });
+
+          return {
+            zoom: value.zoom,
+            x: clampedPan.x,
+            y: clampedPan.y,
+          };
+        }
+
+
+        const nextTarget =
+          clampCamera(
+            targetCameraRef.current,
+          );
+
+        const nextCurrent =
+          clampCamera(
+            cameraRef.current,
+          );
+
+        targetCameraRef.current =
+          nextTarget;
+
+        cameraRef.current =
+          nextCurrent;
+
+        setCamera(
+          nextCurrent,
         );
       });
 
@@ -369,14 +726,210 @@ function Radar({
     };
   }, [
     mapName,
-    zoom,
     worldSize,
   ]);
 
 
   /*
-    Zoom относительно положения курсора,
-    как в map-viewer.
+    Camera renderer.
+
+    Uses frame-rate independent exponential
+    interpolation instead of CSS transition.
+  */
+  useEffect(() => {
+    let animationFrameId = null;
+
+    let previousTime =
+      performance.now();
+
+    const prefersReducedMotion =
+      window.matchMedia?.(
+        "(prefers-reduced-motion: reduce)",
+      ).matches ?? false;
+
+
+    function animateCamera(
+      currentTime,
+    ) {
+      const deltaSeconds =
+        Math.min(
+          Math.max(
+            (
+              currentTime -
+              previousTime
+            ) / 1000,
+            0,
+          ),
+          0.05,
+        );
+
+      previousTime =
+        currentTime;
+
+
+      if (!isFocusLocked) {
+        const radar =
+          radarRef.current;
+
+        const world =
+          worldRef.current;
+
+        const current =
+          cameraRef.current;
+
+        const target =
+          targetCameraRef.current;
+
+
+        if (
+          radar &&
+          world
+        ) {
+          const zoomDistance =
+            Math.abs(
+              target.zoom -
+              current.zoom,
+            );
+
+          const xDistance =
+            Math.abs(
+              target.x -
+              current.x,
+            );
+
+          const yDistance =
+            Math.abs(
+              target.y -
+              current.y,
+            );
+
+          const isSettled =
+            zoomDistance <=
+              CAMERA_ZOOM_EPSILON &&
+            xDistance <=
+              CAMERA_PAN_EPSILON &&
+            yDistance <=
+              CAMERA_PAN_EPSILON;
+
+
+          if (!isSettled) {
+            const response =
+              CAMERA_ZOOM_RESPONSE;
+
+            const alpha =
+              prefersReducedMotion
+                ? 1
+                : (
+                  1 -
+                  Math.exp(
+                    -response *
+                    deltaSeconds,
+                  )
+                );
+
+
+            const nextZoom =
+              current.zoom +
+              (
+                target.zoom -
+                current.zoom
+              ) *
+                alpha;
+
+            const nextX =
+              current.x +
+              (
+                target.x -
+                current.x
+              ) *
+                alpha;
+
+            const nextY =
+              current.y +
+              (
+                target.y -
+                current.y
+              ) *
+                alpha;
+
+
+            const clampedPan =
+              clampPan({
+                x: nextX,
+                y: nextY,
+                zoom: nextZoom,
+                viewport: radar,
+                world,
+              });
+
+
+            const nextCamera = {
+              zoom: nextZoom,
+              x: clampedPan.x,
+              y: clampedPan.y,
+            };
+
+
+            cameraRef.current =
+              nextCamera;
+
+            setCamera(
+              nextCamera,
+            );
+          } else if (
+            current.zoom !==
+              target.zoom ||
+            current.x !==
+              target.x ||
+            current.y !==
+              target.y
+          ) {
+            cameraRef.current =
+              target;
+
+            setCamera(
+              target,
+            );
+          }
+        }
+      }
+
+
+      animationFrameId =
+        requestAnimationFrame(
+          animateCamera,
+        );
+    }
+
+
+    animationFrameId =
+      requestAnimationFrame(
+        animateCamera,
+      );
+
+
+    return () => {
+      if (
+        animationFrameId !==
+        null
+      ) {
+        cancelAnimationFrame(
+          animationFrameId,
+        );
+      }
+    };
+  }, [
+    isFocusLocked,
+    worldSize,
+  ]);
+
+
+  /*
+    Smooth zoom to cursor.
+
+    Wheel only changes the TARGET camera.
+    The renderer above performs the visible
+    interpolation.
   */
   useEffect(() => {
     const radar =
@@ -401,6 +954,7 @@ function Radar({
         return;
       }
 
+
       const rect =
         radar.getBoundingClientRect();
 
@@ -415,56 +969,90 @@ function Radar({
         rect.height / 2;
 
 
-      setZoom((currentZoom) => {
-        const zoomFactor =
-          Math.exp(
-            -event.deltaY *
-              ZOOM_SENSITIVITY,
-          );
+      const renderedCamera =
+        cameraRef.current;
 
-        const nextZoom =
-          clamp(
-            currentZoom *
-              zoomFactor,
-            MIN_ZOOM,
-            MAX_ZOOM,
-          );
-
-        const zoomRatio =
-          nextZoom /
-          currentZoom;
+      const currentTarget =
+        targetCameraRef.current;
 
 
-        setPan((currentPan) => {
-          const nextX =
-            pointerX -
-            (
-              pointerX -
-              currentPan.x
-            ) *
-              zoomRatio;
+      /*
+        Anchor to the camera the user can ACTUALLY
+        see right now, not the ahead-of-screen target.
+      */
+      const worldPointX =
+        (
+          pointerX -
+          renderedCamera.x
+        ) /
+        renderedCamera.zoom;
 
-          const nextY =
-            pointerY -
-            (
-              pointerY -
-              currentPan.y
-            ) *
-              zoomRatio;
+      const worldPointY =
+        (
+          pointerY -
+          renderedCamera.y
+        ) /
+        renderedCamera.zoom;
 
 
-          return clampPan({
-            x: nextX,
-            y: nextY,
-            zoom: nextZoom,
-            viewport: radar,
-            world,
-          });
+      const zoomFactor =
+        Math.exp(
+          -event.deltaY *
+          ZOOM_SENSITIVITY,
+        );
+
+      const nextZoom =
+        clamp(
+          currentTarget.zoom *
+            zoomFactor,
+          MIN_ZOOM,
+          MAX_ZOOM,
+        );
+
+
+      if (
+        Math.abs(
+          nextZoom -
+          currentTarget.zoom,
+        ) <
+        CAMERA_ZOOM_EPSILON
+      ) {
+        return;
+      }
+
+
+      /*
+        Keep the exact visible world point under
+        the pointer for the new target zoom.
+
+        pointer = pan + worldPoint * zoom
+      */
+      const nextX =
+        pointerX -
+        worldPointX *
+          nextZoom;
+
+      const nextY =
+        pointerY -
+        worldPointY *
+          nextZoom;
+
+
+      const clampedPan =
+        clampPan({
+          x: nextX,
+          y: nextY,
+          zoom: nextZoom,
+          viewport: radar,
+          world,
         });
 
 
-        return nextZoom;
-      });
+      targetCameraRef.current = {
+        zoom: nextZoom,
+        x: clampedPan.x,
+        y: clampedPan.y,
+      };
     }
 
 
@@ -488,27 +1076,29 @@ function Radar({
     isFocusLocked,
   ]);
 
-        useEffect(() => {
-        function handleEscape(event) {
-          if (
-            event.key === "Escape"
-          ) {
-            setSelectedEntity(null);
-          }
-        }
+  useEffect(() => {
+    function handleEscape(event) {
+      if (
+        event.key === "Escape"
+      ) {
+        setSelectedEntity(null);
+      }
+    }
 
-        window.addEventListener(
-          "keydown",
-          handleEscape,
-        );
+    window.addEventListener(
+      "keydown",
+      handleEscape,
+    );
 
-        return () => {
-          window.removeEventListener(
-            "keydown",
-            handleEscape,
-          );
-        };
-      }, []);
+    return () => {
+      window.removeEventListener(
+        "keydown",
+        handleEscape,
+      );
+    };
+  }, []);
+
+
 
   function handlePointerDown(
     event,
@@ -532,6 +1122,14 @@ function Radar({
     radar.setPointerCapture(
       event.pointerId,
     );
+
+    /*
+      Start dragging from the exact visible
+      position, not from an unfinished wheel
+      target.
+    */
+    targetCameraRef.current =
+      cameraRef.current;
 
     dragRef.current = {
       active: true,
@@ -593,20 +1191,52 @@ function Radar({
       event.clientY;
 
 
-    setPan((currentPan) =>
+    /*
+      During drag the map is glued to the pointer.
+      Easing here creates cursor lag / rubber-band
+      behavior, so drag is intentionally direct.
+    */
+    const currentCamera =
+      cameraRef.current;
+
+    const clampedPan =
       clampPan({
         x:
-          currentPan.x +
+          currentCamera.x +
           deltaX,
 
         y:
-          currentPan.y +
+          currentCamera.y +
           deltaY,
 
-        zoom,
+        zoom:
+          currentCamera.zoom,
+
         viewport: radar,
         world,
-      }),
+      });
+
+
+    const nextCamera = {
+      zoom:
+        currentCamera.zoom,
+
+      x:
+        clampedPan.x,
+
+      y:
+        clampedPan.y,
+    };
+
+
+    cameraRef.current =
+      nextCamera;
+
+    targetCameraRef.current =
+      nextCamera;
+
+    setCamera(
+      nextCamera,
     );
   }
 
@@ -715,8 +1345,9 @@ function Radar({
           className="radar-world"
           style={{
             transform:
-              `translate(calc(-50% + ${pan.x}px), calc(-50% + ${pan.y}px)) ` +
-              `scale(${zoom})`,
+              `translate(-50%, -50%) ` +
+              `translate3d(${camera.x}px, ${camera.y}px, 0) ` +
+              `scale(${camera.zoom})`,
           }}
         >
           <img
