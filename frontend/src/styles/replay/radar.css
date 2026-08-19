@@ -1,26 +1,27 @@
 /* =========================================
    RADAR STAGE
+
+   Full-screen map layer inside replay-workspace.
+   It does not reserve space for any overlay UI.
    ========================================= */
 
 .radar-stage {
-  position: relative;
+  position: absolute;
+
+  inset: 0;
 
   width: 100%;
+  height: 100%;
 
   min-width: 0;
   min-height: 0;
-
-  display: grid;
-
-  grid-template-rows:
-    minmax(0, 1fr);
 
   overflow: hidden;
 }
 
 
 /* =========================================
-   ROUND HUD SLOT
+   ROUND HUD OVERLAY
    ========================================= */
 
 .radar-hud-slot {
@@ -55,7 +56,7 @@
   transform:
     translateX(-50%);
 
-  z-index: 30;
+  z-index: 100;
 }
 
 
@@ -73,19 +74,23 @@
 
 /* =========================================
    RADAR VIEWPORT
+
+   This is the real interactive canvas.
+   It spans the whole replay workspace.
    ========================================= */
 
 .radar-viewport {
-  position: relative;
+  position: absolute;
+
+  inset: 0;
+
+  z-index: 0;
 
   width: 100%;
   height: 100%;
 
   min-width: 0;
   min-height: 0;
-
-  justify-self: stretch;
-  align-self: stretch;
 
   overflow: hidden;
 
@@ -100,28 +105,6 @@
 
   cursor:
     grab;
-
-  /*
-    До zoom 1.5 верхняя safe-zone визуально
-    скрывает map/world под таймером.
-
-    При этом сам world можно свободно двигать
-    вверх, чтобы просмотреть нижний край карты.
-  */
-  clip-path:
-    inset(
-      var(--radar-safe-top, 0px)
-      0
-      0
-      0
-    );
-}
-
-
-.radar-stage.hud-overlap-enabled
-.radar-viewport {
-  clip-path:
-    inset(0);
 }
 
 
@@ -133,6 +116,9 @@
 
 /* =========================================
    RADAR WORLD
+
+   Base fit is calculated from the whole viewport,
+   not from sidebar / controls / HUD dimensions.
    ========================================= */
 
 .radar-world {
@@ -141,29 +127,16 @@
   top: 50%;
   left: 50%;
 
-  /*
-    Размер приходит из Radar.jsx и учитывает
-    И ширину, И доступную высоту viewport.
-
-    var(--radar-max-size) остаётся верхним
-    ограничением для больших экранов.
-  */
   width:
-    min(
-      var(
-        --radar-world-size,
-        100%
-      ),
-      var(--radar-max-size)
+    var(
+      --radar-world-size,
+      min(100vw, 100vh)
     );
 
   height:
-    min(
-      var(
-        --radar-world-size,
-        100%
-      ),
-      var(--radar-max-size)
+    var(
+      --radar-world-size,
+      min(100vw, 100vh)
     );
 
   z-index: 1;
@@ -223,27 +196,6 @@
 
 
 /* =========================================
-   TABLET / MOBILE
-   ========================================= */
-
-@media (max-width: 51.25rem) {
-  .radar-stage {
-    overflow: hidden;
-  }
-
-  .radar-viewport {
-    width: 100%;
-
-    min-height:
-      min(
-        70dvh,
-        38rem
-      );
-  }
-}
-
-
-/* =========================================
    PHONE
    ========================================= */
 
@@ -258,19 +210,14 @@
         var(--space-2)
       );
   }
-
-  .radar-viewport {
-    min-height:
-      min(
-        65dvh,
-        30rem
-      );
-  }
 }
 
 
 /* =========================================
    FOCUS OVERLAY LOCK
+
+   Backdrop is deliberately above sidebar /
+   controls. The popover is above the backdrop.
    ========================================= */
 
 .radar-stage.is-focus-locked
@@ -284,10 +231,10 @@
 
   inset: 0;
 
-  z-index: 120;
+  z-index: 160;
 
   background:
-    rgb(4 7 10 / 18%);
+    rgb(4 7 10 / 24%);
 
   cursor: default;
 

@@ -303,57 +303,53 @@ useEffect(() => {
           </span>
         </div>
       </header>
+      <main className="replay-workspace">
+        <Radar
+          mapName={roundData.map}
+          frame={frame}
+          onFocusChange={
+            handleFocusOverlayChange
+          }
+        />
 
-      <main className="replay-layout">
-        <section className="replay-main">
-
-              <Radar
-                mapName={roundData.map}
-                frame={frame}
-                onFocusChange={
-                  handleFocusOverlayChange
-                }
-              />
-
-              <PlayerControls
-                frame={frame}
-                frameIndex={frameIndex}
-                frameCount={
-                  roundData.frames.length
-                }
-                totalDuration={
-                  totalDuration
-                }
-                replayFps={
-                  roundData.replay_fps
-                }
-                isPlaying={
-                  isPlaying
-                }
-                speed={
-                  speed
-                }
-                onTogglePlayback={
-                  togglePlayback
-                }
-                onJumpFrames={
-                  jumpFrames
-                }
-                onTimelineChange={
-                  handleTimeline
-                }
-                onSpeedChange={
-                  setSpeed
-                }
-                disabled={
-                  isFocusOverlayOpen
-                }
-              />
-
-        </section>
         <Sidebar
           roundNumber={roundData.round}
           frame={frame}
+        />
+
+        <PlayerControls
+          frame={frame}
+          frameIndex={frameIndex}
+          frameCount={
+            roundData.frames.length
+          }
+          totalDuration={
+            totalDuration
+          }
+          replayFps={
+            roundData.replay_fps
+          }
+          isPlaying={
+            isPlaying
+          }
+          speed={
+            speed
+          }
+          onTogglePlayback={
+            togglePlayback
+          }
+          onJumpFrames={
+            jumpFrames
+          }
+          onTimelineChange={
+            handleTimeline
+          }
+          onSpeedChange={
+            setSpeed
+          }
+          disabled={
+            isFocusOverlayOpen
+          }
         />
       </main>
     </div>

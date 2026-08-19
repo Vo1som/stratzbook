@@ -26,9 +26,6 @@ const MAX_ZOOM = 5.5;
 
 const ZOOM_SENSITIVITY = 0.0015;
 
-const HUD_OVERLAP_ZOOM = 1.5;
-const HUD_SAFE_GAP = 8;
-
 
 function worldToRadar(
   x,
@@ -152,9 +149,6 @@ function Radar({
   const worldRef =
     useRef(null);
 
-  const hudRef =
-    useRef(null);
-
   const dragRef =
     useRef({
       active: false,
@@ -187,12 +181,9 @@ function Radar({
   ] = useState(null);
 
   const [
-    cameraMetrics,
-    setCameraMetrics,
-  ] = useState({
-    safeTop: 0,
-    worldSize: null,
-  });
+    worldSize,
+    setWorldSize,
+  ] = useState(null);
 
 
   const mapConfig =
@@ -252,10 +243,6 @@ function Radar({
   const isFocusLocked =
     selectedEntity !== null;
 
-  const hudOverlapEnabled =
-    zoom >= HUD_OVERLAP_ZOOM;
-
-
   /*
     Сообщаем App, что открыт focus-popover.
     App ставит replay на паузу и блокирует
@@ -283,113 +270,65 @@ function Radar({
 
 
   /*
-    Размер базовой карты рассчитывается не только
-    по ширине, но и по доступной высоте.
+    Base map size is calculated only from the
+    real replay viewport.
 
-    Это исправляет ситуацию, когда квадратный world
-    шире по высоте, чем viewport, и нижняя часть
-    Ancient обрезается на 1440px и мобильных экранах.
+    HUD / sidebar / controls are overlays and
+    MUST NOT reduce the map canvas.
   */
   useEffect(() => {
     const radar =
       radarRef.current;
 
-    const hud =
-      hudRef.current;
-
-    if (
-      !radar ||
-      !hud
-    ) {
+    if (!radar) {
       return undefined;
     }
 
 
-    function updateMetrics() {
-      const radarRect =
-        radar.getBoundingClientRect();
-
-      const hudRect =
-        hud.getBoundingClientRect();
-
-      const safeTop =
-        Math.max(
-          0,
-          hudRect.bottom -
-            radarRect.top +
-            HUD_SAFE_GAP,
-        );
-
-      /*
-        Делаем симметричный запас сверху/снизу.
-        На zoom=1 вся карта гарантированно помещается
-        в viewport и не теряет нижнюю границу.
-      */
-      const availableHeight =
-        Math.max(
-          1,
-          radar.clientHeight -
-            safeTop * 2,
-        );
-
-      const worldSize =
+    function updateWorldSize() {
+      const nextWorldSize =
         Math.max(
           1,
           Math.min(
             radar.clientWidth,
-            availableHeight,
+            radar.clientHeight,
           ),
         );
 
-
-      setCameraMetrics(
+      setWorldSize(
         (current) => {
           if (
+            current !== null &&
             Math.abs(
-              current.safeTop -
-                safeTop,
-            ) < 0.5 &&
-            current.worldSize !== null &&
-            Math.abs(
-              current.worldSize -
-                worldSize,
+              current -
+              nextWorldSize,
             ) < 0.5
           ) {
             return current;
           }
 
-          return {
-            safeTop,
-            worldSize,
-          };
+          return nextWorldSize;
         },
       );
     }
 
 
-    updateMetrics();
+    updateWorldSize();
 
     const resizeObserver =
       new ResizeObserver(
-        updateMetrics,
+        updateWorldSize,
       );
 
     resizeObserver.observe(
       radar,
     );
 
-    resizeObserver.observe(
-      hud,
-    );
-
 
     return () => {
       resizeObserver.disconnect();
     };
-  }, [
-    mapName,
-    frame.state?.phase,
-  ]);
+  }, [mapName]);
 
 
   /*
@@ -431,7 +370,7 @@ function Radar({
   }, [
     mapName,
     zoom,
-    cameraMetrics.worldSize,
+    worldSize,
   ]);
 
 
@@ -717,21 +656,13 @@ function Radar({
   }
 
 
-  const viewportStyle = {
-    "--radar-safe-top":
-      hudOverlapEnabled
-        ? "0px"
-        : `${cameraMetrics.safeTop}px`,
-  };
+  const viewportStyle = {};
 
-  if (
-    cameraMetrics.worldSize !==
-    null
-  ) {
+  if (worldSize !== null) {
     viewportStyle[
       "--radar-world-size"
     ] =
-      `${cameraMetrics.worldSize}px`;
+      `${worldSize}px`;
   }
 
 
@@ -739,10 +670,6 @@ function Radar({
     <div
       className={
         `radar-stage ${
-          hudOverlapEnabled
-            ? "hud-overlap-enabled"
-            : ""
-        } ${
           isFocusLocked
             ? "is-focus-locked"
             : ""
@@ -750,7 +677,6 @@ function Radar({
       }
     >
       <div
-        ref={hudRef}
         className="radar-hud-slot"
       >
         <RoundStateHud
