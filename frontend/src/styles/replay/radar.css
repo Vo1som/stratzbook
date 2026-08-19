@@ -30,16 +30,24 @@
   top:
     var(--space-2);
 
-  left: 50%;
-
-  width:
-    max-content;
-
-  max-width:
-    calc(
-      100% -
-      var(--space-4)
+  /*
+    Same horizontal stage as PlayerControls.
+    This makes the timer, map initial fit and
+    timeline share one visual center.
+  */
+  left:
+    var(
+      --replay-central-left,
+      var(--page-padding)
     );
+
+  right:
+    var(
+      --replay-central-right,
+      var(--page-padding)
+    );
+
+  width: auto;
 
   min-height: 0;
 
@@ -52,9 +60,6 @@
 
   pointer-events:
     none;
-
-  transform:
-    translateX(-50%);
 
   z-index: 100;
 }
@@ -203,12 +208,6 @@
   .radar-hud-slot {
     top:
       var(--space-1);
-
-    max-width:
-      calc(
-        100% -
-        var(--space-2)
-      );
   }
 }
 

@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
@@ -54,6 +55,45 @@ const CAMERA_EDGE_GAP = 12;
 
 const CAMERA_MIN_VISIBLE_PIXELS = 112;
 const CAMERA_MIN_VISIBLE_FRACTION = 0.28;
+
+
+/*
+  INITIAL SAFE FIT
+
+  The map canvas still occupies the WHOLE workspace.
+  These values only define the initial camera view.
+
+  On first load / map change we fit the whole radar
+  into the unobstructed region between:
+    - round HUD / timer
+    - right sidebar
+    - playback controls / timeline
+    - future left sidebar / tool rail
+*/
+/*
+  COMPOSITION FIT
+
+  All non-sidebar UI shares one central stage:
+    timer
+    radar initial view
+    future round selector
+    timeline / controls
+
+  Keep only small screen-space gaps so the radar
+  stays visually dominant like the references.
+*/
+const CAMERA_FIT_HORIZONTAL_GAP = 12;
+const CAMERA_FIT_TOP_GAP = 10;
+const CAMERA_FIT_BOTTOM_GAP = 12;
+
+/*
+  Visual tuning from the approved reference state.
+
+  The preferred manual view was ~12.6% larger than
+  the automatic composition fit, so use the same
+  scale as the default camera view.
+*/
+const CAMERA_FIT_SCALE = 1.125;
 
 
 function worldToRadar(
@@ -427,6 +467,357 @@ function clampPan({
 }
 
 
+function intersectsViewport(
+  viewportRect,
+  overlayRect,
+) {
+  return (
+    overlayRect.bottom >
+      viewportRect.top &&
+    overlayRect.top <
+      viewportRect.bottom &&
+    overlayRect.right >
+      viewportRect.left &&
+    overlayRect.left <
+      viewportRect.right
+  );
+}
+
+
+function getInitialCameraSafeRect(
+  viewport,
+) {
+  const viewportRect =
+    viewport.getBoundingClientRect();
+
+  const workspace =
+    viewport.closest(
+      ".replay-workspace",
+    );
+
+  const radarStage =
+    viewport.closest(
+      ".radar-stage",
+    );
+
+
+  let left =
+    CAMERA_FIT_HORIZONTAL_GAP;
+
+  let top =
+    CAMERA_FIT_TOP_GAP;
+
+  let right =
+    viewport.clientWidth -
+    CAMERA_FIT_HORIZONTAL_GAP;
+
+  let bottom =
+    viewport.clientHeight -
+    CAMERA_FIT_BOTTOM_GAP;
+
+
+  /*
+    TOP: round timer / HUD.
+
+    We reserve the whole horizontal strip below
+    the HUD for the initial view. After the user
+    pans/zooms, the map may move underneath it.
+  */
+  const hud =
+    radarStage?.querySelector(
+      ".radar-hud-slot",
+    );
+
+  if (hud) {
+    const rect =
+      hud.getBoundingClientRect();
+
+    if (
+      intersectsViewport(
+        viewportRect,
+        rect,
+      )
+    ) {
+      top =
+        Math.max(
+          top,
+          rect.bottom -
+            viewportRect.top +
+            CAMERA_FIT_TOP_GAP,
+        );
+    }
+  }
+
+
+  if (workspace) {
+    /*
+      CANONICAL CENTRAL STAGE
+
+      PlayerControls already occupies exactly the
+      horizontal region that belongs to non-sidebar
+      UI. Reuse its real DOM bounds for the initial
+      camera fit.
+
+      This guarantees:
+        timer center
+        map center
+        timeline center
+
+      all share the same horizontal axis.
+    */
+    const controls =
+      workspace.querySelector(
+        ":scope > .player-controls",
+      );
+
+    let hasCentralStageBounds =
+      false;
+
+
+    if (controls) {
+      const rect =
+        controls.getBoundingClientRect();
+
+      if (
+        intersectsViewport(
+          viewportRect,
+          rect,
+        )
+      ) {
+        left =
+          Math.max(
+            left,
+            rect.left -
+              viewportRect.left +
+              CAMERA_FIT_HORIZONTAL_GAP,
+          );
+
+        right =
+          Math.min(
+            right,
+            rect.right -
+              viewportRect.left -
+              CAMERA_FIT_HORIZONTAL_GAP,
+          );
+
+        bottom =
+          Math.min(
+            bottom,
+            rect.top -
+              viewportRect.top -
+              CAMERA_FIT_BOTTOM_GAP,
+          );
+
+        hasCentralStageBounds =
+          true;
+      }
+    }
+
+
+    /*
+      Fallback when controls are not measurable:
+      derive the horizontal stage from side overlays.
+    */
+    if (!hasCentralStageBounds) {
+      const rightSidebar =
+        workspace.querySelector(
+          ":scope > .sidebar",
+        );
+
+      if (rightSidebar) {
+        const rect =
+          rightSidebar.getBoundingClientRect();
+
+        if (
+          intersectsViewport(
+            viewportRect,
+            rect,
+          )
+        ) {
+          right =
+            Math.min(
+              right,
+              rect.left -
+                viewportRect.left -
+                CAMERA_FIT_HORIZONTAL_GAP,
+            );
+        }
+      }
+
+
+      const leftSidebar =
+        workspace.querySelector(
+          [
+            ":scope > .left-sidebar",
+            ":scope > .tool-rail",
+            ':scope > [data-camera-overlay="left"]',
+          ].join(", "),
+        );
+
+      if (leftSidebar) {
+        const rect =
+          leftSidebar.getBoundingClientRect();
+
+        if (
+          intersectsViewport(
+            viewportRect,
+            rect,
+          )
+        ) {
+          left =
+            Math.max(
+              left,
+              rect.right -
+                viewportRect.left +
+                CAMERA_FIT_HORIZONTAL_GAP,
+            );
+        }
+      }
+    }
+  }
+
+
+  /*
+    Defensive fallback for very small responsive
+    layouts. We never return an inverted rectangle.
+  */
+  const minimumSize = 64;
+
+  if (
+    right - left <
+    minimumSize
+  ) {
+    left =
+      CAMERA_FIT_HORIZONTAL_GAP;
+
+    right =
+      viewport.clientWidth -
+      CAMERA_FIT_HORIZONTAL_GAP;
+  }
+
+
+  if (
+    bottom - top <
+    minimumSize
+  ) {
+    top =
+      CAMERA_FIT_TOP_GAP;
+
+    bottom =
+      viewport.clientHeight -
+      CAMERA_FIT_BOTTOM_GAP;
+  }
+
+
+  return {
+    left,
+    top,
+    right,
+    bottom,
+  };
+}
+
+
+function calculateInitialFitCamera({
+  viewport,
+  world,
+}) {
+  if (
+    !viewport ||
+    !world
+  ) {
+    return null;
+  }
+
+
+  const safeRect =
+    getInitialCameraSafeRect(
+      viewport,
+    );
+
+  const safeWidth =
+    Math.max(
+      1,
+      safeRect.right -
+        safeRect.left,
+    );
+
+  const safeHeight =
+    Math.max(
+      1,
+      safeRect.bottom -
+        safeRect.top,
+    );
+
+
+  const worldWidth =
+    Math.max(
+      1,
+      world.offsetWidth,
+    );
+
+  const worldHeight =
+    Math.max(
+      1,
+      world.offsetHeight,
+    );
+
+
+  /*
+    Fit the actual radar world into the already
+    padded SAFE RECT.
+
+    The safe rect itself contains enough screen-space
+    breathing room for player labels. This keeps the
+    radar large while still avoiding HUD/timeline
+    overlap on initial load.
+  */
+  const fitZoom =
+    clamp(
+      Math.min(
+        safeWidth /
+          worldWidth,
+        safeHeight /
+          worldHeight,
+      ) *
+        CAMERA_FIT_SCALE,
+      MIN_ZOOM,
+      MAX_ZOOM,
+    );
+
+
+  /*
+    pan.x / pan.y are relative to the viewport
+    center, while safeRect uses top-left coords.
+  */
+  const safeCenterX =
+    (
+      safeRect.left +
+      safeRect.right
+    ) / 2;
+
+  const safeCenterY =
+    (
+      safeRect.top +
+      safeRect.bottom
+    ) / 2;
+
+
+  return {
+    zoom:
+      fitZoom,
+
+    x:
+      safeCenterX -
+      viewport.clientWidth / 2,
+
+    y:
+      safeCenterY -
+      viewport.clientHeight / 2,
+  };
+}
+
+
 function Radar({
   mapName,
   frame,
@@ -476,6 +867,21 @@ function Radar({
   const targetCameraRef =
     useRef(initialCamera);
 
+
+  /*
+    While userAdjusted=false, resize/map changes may
+    recompute the automatic fit.
+
+    First manual wheel/drag permanently hands camera
+    control to the user until another map is loaded.
+  */
+  const cameraFitRef =
+    useRef({
+      mapName: null,
+      userAdjusted: false,
+    });
+
+
   const [isDragging, setIsDragging] =
     useState(false);
 
@@ -497,6 +903,38 @@ function Radar({
 
   const mapConfig =
     MAP_CONFIG[mapName];
+
+
+  function fitCameraToSafeArea() {
+    const radar =
+      radarRef.current;
+
+    const world =
+      worldRef.current;
+
+    const nextCamera =
+      calculateInitialFitCamera({
+        viewport: radar,
+        world,
+      });
+
+    if (!nextCamera) {
+      return false;
+    }
+
+
+    cameraRef.current =
+      nextCamera;
+
+    targetCameraRef.current =
+      nextCamera;
+
+    setCamera(
+      nextCamera,
+    );
+
+    return true;
+  }
 
   function handlePlayerHover(
   player,
@@ -654,6 +1092,54 @@ function Radar({
       resizeObserver.disconnect();
     };
   }, [mapName]);
+
+
+  /*
+    INITIAL SAFE FIT
+
+    - first load: fit radar between overlay UI
+    - map change: reset to safe fit
+    - resize before manual interaction: refit
+    - resize after manual interaction: keep user's
+      chosen camera and let the regular clamp effect
+      below handle bounds
+
+    useLayoutEffect avoids a visible "zoom 1 -> fit"
+    jump during the initial render.
+  */
+  useLayoutEffect(() => {
+    if (
+      worldSize === null
+    ) {
+      return;
+    }
+
+
+    if (
+      cameraFitRef.current
+        .mapName !==
+      mapName
+    ) {
+      cameraFitRef.current = {
+        mapName,
+        userAdjusted: false,
+      };
+    }
+
+
+    if (
+      cameraFitRef.current
+        .userAdjusted
+    ) {
+      return;
+    }
+
+
+    fitCameraToSafeArea();
+  }, [
+    mapName,
+    worldSize,
+  ]);
 
 
   /*
@@ -947,6 +1433,13 @@ function Radar({
         return;
       }
 
+
+      cameraFitRef.current = {
+        mapName,
+        userAdjusted: true,
+      };
+
+
       const world =
         worldRef.current;
 
@@ -1122,6 +1615,13 @@ function Radar({
     radar.setPointerCapture(
       event.pointerId,
     );
+
+
+    cameraFitRef.current = {
+      mapName,
+      userAdjusted: true,
+    };
+
 
     /*
       Start dragging from the exact visible
